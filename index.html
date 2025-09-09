@@ -1,0 +1,341 @@
+<!-- Kenny Amabile -->
+<!-- Sistemas de Informação -->
+
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Crud</title>
+  <!-- Vue 3 Global (CDN) -->
+  <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+  <style>
+    :root{
+      --bg:#0f172a;           
+      --panel:#111827;         
+      --muted:#cbd5e1;        
+      --text:#e5e7eb;         
+      --primary:#2563eb;      
+      --primary-700:#1d4ed8;   
+      --acc:#38bdf8;          
+      --green:#16a34a;        
+      --red:#dc2626;          
+      --yellow:#eab308;        
+      --border:#1f2937;        
+      --shadow: 0 10px 25px rgba(0,0,0,.35);
+      --radius: 14px;
+    }
+    *{ box-sizing:border-box; }
+    body{
+      margin:0; background:linear-gradient(120deg, #0b1024, #0f172a 35%, #0b1024);
+      color:var(--text); font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+      min-height:100vh; display:flex; align-items:flex-start; justify-content:center; padding:32px 18px;
+    }
+    .app{ width:min(1100px, 100%); }
+    header{
+      display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px;
+      margin-bottom:18px;
+    }
+    h1{ font-size: clamp(1.15rem, 1rem + 1.2vw, 1.9rem); margin:0; letter-spacing:.2px; }
+    .card{
+      background:rgba(17,24,39,.7); border:1px solid var(--border);
+      border-radius:var(--radius); box-shadow:var(--shadow); padding:18px;
+    }
+    .grid{ display:grid; gap:16px; }
+    .grid-2{ grid-template-columns: 1fr 1fr; }
+    @media (max-width: 880px){ .grid-2{ grid-template-columns: 1fr; } }
+    .row{ display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+    .spacer{ flex:1 1 auto; }
+    label{ display:block; font-size:.92rem; color:var(--muted); margin-bottom:6px; }
+    input[type="text"], select{
+      width:100%; padding:12px 12px; border-radius:12px; border:1px solid var(--border); outline:none;
+      background:#0b1222; color:var(--text); transition:border-color .2s, box-shadow .2s;
+    }
+    input[type="text"]:focus, select:focus{ border-color:var(--acc); box-shadow:0 0 0 3px rgba(56,189,248,.25); }
+    .invalid{ border-color: var(--red) !important; box-shadow:0 0 0 3px rgba(220,38,38,.2) !important; }
+    .btn{
+      appearance:none; border:1px solid var(--border); background:var(--primary); color:white; border-radius:12px; padding:12px 16px;
+      font-weight:600; cursor:pointer; transition:transform .04s ease, filter .2s ease, background .2s ease;
+    }
+    .btn:hover{ filter:brightness(1.08); }
+    .btn:active{ transform:translateY(1px); }
+    .btn.secondary{ background:#0b1222; border-color:var(--border); }
+    .btn.danger{ background:var(--red); }
+    .btn.warning{ background:var(--yellow); color:#111827; border-color:#111827; }
+    .btn.icon{ padding:10px 12px; line-height:0; }
+    .toolbar{ display:flex; gap:10px; flex-wrap:wrap; }
+    .badge{
+      display:inline-block; padding:.35rem .6rem; border-radius:999px; font-size:.78rem; font-weight:700; letter-spacing:.25px;
+      border:1px solid transparent; background:#0b1222;
+    }
+    .badge.disponivel{ background:rgba(22,163,74,.18); color:#bbf7d0; border-color:rgba(22,163,74,.35); }
+    .badge.emprestado{ background:rgba(220,38,38,.18); color:#fecaca; border-color:rgba(220,38,38,.35); }
+    table{ width:100%; border-collapse:separate; border-spacing:0; }
+    th, td{ text-align:left; padding:12px 10px; border-bottom:1px dashed var(--border); vertical-align:middle; }
+    th{ color:var(--muted); font-size:.9rem; font-weight:700; }
+    tbody tr:hover{ background:rgba(255,255,255,.015); }
+    .empty{
+      padding:18px; text-align:center; color:#cbd5e1; background:rgba(2,6,23,.55); border:1px dashed var(--border); border-radius:12px;
+    }
+    .counters{ display:flex; gap:10px; flex-wrap:wrap; }
+    .counter{
+      background:rgba(2,6,23,.6); border:1px solid var(--border); padding:10px 12px; border-radius:12px; font-weight:700;
+    }
+    .sr-only{ position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+    .foot{ color:var(--muted); font-size:.85rem; margin-top:14px; text-align:right; }
+    .hint{ color:#f1f5f9; font-size:.9rem; margin:6px 0 0; }
+    .hint small{ color:var(--muted); }
+    .searchbar{ display:flex; gap:10px; flex-wrap:wrap; }
+    .table-actions{ display:flex; gap:8px; }
+    .patr{ font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono","Courier New", monospace; font-size:.9rem; }
+  </style>
+</head>
+<body>
+  <main id="app" class="app" v-cloak>
+    <header>
+      <h1>Crud - Empréstimo de Equipamentos de Laboratório</h1>
+      <div class="counters" aria-live="polite">
+        <span class="counter" :aria-label="'Total de equipamentos: ' + total">{{ total }}</span>
+        <span class="counter" :aria-label="'Disponíveis: ' + totalDisponiveis">Disp.: {{ totalDisponiveis }}</span>
+        <span class="counter" :aria-label="'Emprestados: ' + totalEmprestados">Empr.: {{ totalEmprestados }}</span>
+      </div>
+    </header>
+
+    <!-- Formulário (Create / Update) -->
+    <section class="card" aria-label="Formulário de cadastro e edição">
+      <form @submit.prevent="onSubmit" novalidate>
+        <div class="grid grid-2">
+          <div>
+            <label for="nome">Nome do equipamento *</label>
+            <input id="nome" ref="nomeInput" type="text" v-model.trim="form.nome" :class="{'invalid': showErrors && !form.nome}" required aria-required="true" autocomplete="off"/>
+          </div>
+          <div>
+            <label for="categoria">Categoria *</label>
+            <input id="categoria" type="text" list="cat-sugestoes" v-model.trim="form.categoria" :class="{'invalid': showErrors && !form.categoria}" required aria-required="true" autocomplete="off"/>
+            <datalist id="cat-sugestoes">
+              <option v-for="c in categoriasUnicas" :key="c" :value="c">{{ c }}</option>
+            </datalist>
+          </div>
+          <div>
+            <label for="patrimonio">Patrimônio *</label>
+            <input id="patrimonio" type="text" v-model.trim="form.patrimonio" :class="{'invalid': showErrors && !form.patrimonio}" required aria-required="true" autocomplete="off"/>
+          </div>
+          <div>
+            <label for="status">Status *</label>
+            <select id="status" v-model="form.status" :class="{'invalid': showErrors && !form.status}" required aria-required="true">
+              <option disabled value="">Selecione...</option>
+              <option value="disponível">disponível</option>
+              <option value="emprestado">emprestado</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:12px;">
+          <div class="toolbar">
+            <button class="btn" type="submit" :aria-label="isEditando ? 'Salvar alterações' : 'Adicionar equipamento'">
+              {{ isEditando ? 'Salvar alterações' : 'Adicionar' }}
+            </button>
+            <button v-if="isEditando" type="button" class="btn secondary" @click="cancelarEdicao" aria-label="Cancelar edição e limpar formulário">Cancelar</button>
+          </div>
+          <div class="spacer"></div>
+          <p id="mensagens" class="hint" aria-live="assertive">
+            <template v-if="showErrors && !formValido">Preencha todos os campos obrigatórios marcados com *.</template>
+            <template v-else-if="announce">{{ announce }}</template>
+            <template v-else><small>Campos com * são obrigatórios.</small></template>
+          </p>
+        </div>
+      </form>
+    </section>
+
+    <!-- Filtros (Computed R7b) -->
+    <section class="card" style="margin-top:16px;" aria-label="Filtros de listagem">
+      <div class="searchbar">
+        <div style="min-width:220px; flex:1;">
+          <label for="filtroCategoria">Filtrar por categoria</label>
+          <select id="filtroCategoria" v-model="filtro.categoria">
+            <option value="">Todas</option>
+            <option v-for="c in categoriasUnicas" :key="c" :value="c">{{ c }}</option>
+          </select>
+        </div>
+        <div style="min-width:220px; flex:1;">
+          <label for="filtroStatus">Filtrar por status</label>
+          <select id="filtroStatus" v-model="filtro.status">
+            <option value="">Todos</option>
+            <option value="disponível">disponível</option>
+            <option value="emprestado">emprestado</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+<!-- Listagem-->
+    <section class="card" style="margin-top:16px;" aria-label="Lista de equipamentos">
+      <template v-if="listaFiltrada.length > 0">
+        <div style="overflow:auto">
+          <table role="table" aria-describedby="legend">
+            <caption id="legend" class="sr-only">Tabela com os equipamentos cadastrados, incluindo ações de editar e remover.</caption>
+            <thead>
+              <tr>
+                <th scope="col">Patrimônio</th>
+                <th scope="col">Nome</th>
+                <th scope="col">Categoria</th>
+                <th scope="col">Status</th>
+                <th scope="col">Ações</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="item in listaFiltrada" :key="item.id">
+                <td class="patr">{{ item.patrimonio }}</td>
+                <td>{{ item.nome }}</td>
+                <td>{{ item.categoria }}</td>
+                <td>
+                  <span class="badge" :class="item.status === 'disponível' ? 'disponivel' : 'emprestado'">{{ item.status }}</span>
+                </td>
+                <td>
+                  <div class="table-actions">
+                    <button class="btn warning icon" @click="editar(item)" :aria-label="'Editar ' + item.nome">
+                      ✏️
+                    </button>
+                    <button class="btn danger icon" @click="remover(item)" :aria-label="'Remover ' + item.nome">
+                      🗑️
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </template>
+      <template v-else>
+        <p class="empty" aria-live="polite">Nenhum equipamento cadastrado <span v-if="filtro.categoria || filtro.status">para os filtros atuais</span>. Adicione um novo no formulário acima.</p>
+      </template>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = 'equipamentos_lab_v1';
+
+    const app = Vue.createApp({
+      setup(){
+        const { ref, reactive, computed, watch, onMounted, nextTick } = Vue;
+
+        // ----- Estado -----
+        const equipamentos = ref([]);
+        const form = reactive({ nome:'', categoria:'', patrimonio:'', status:'' });
+        const showErrors = ref(false);
+        const editandoId = ref(null);
+        const announce = ref('');
+        const nomeInput = ref(null);
+
+        // Filtros
+        const filtro = reactive({ categoria:'', status:'' });
+
+        // ----- Persistência -----
+        function salvarStorage(){
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(equipamentos.value)); }
+          catch(e){ console.error('Falha ao salvar no localStorage', e); }
+        }
+        function carregarStorage(){
+          try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            equipamentos.value = raw ? JSON.parse(raw) : [];
+          } catch(e){
+            console.error('Falha ao carregar do localStorage', e);
+            equipamentos.value = [];
+          }
+        }
+        watch(equipamentos, salvarStorage, { deep:true });
+
+        const total = computed(() => equipamentos.value.length);
+        const totalDisponiveis = computed(() => equipamentos.value.filter(e => e.status === 'disponível').length);
+        const totalEmprestados = computed(() => equipamentos.value.filter(e => e.status === 'emprestado').length);
+
+        const categoriasUnicas = computed(() => {
+          const set = new Set(equipamentos.value.map(e => (e.categoria || '').trim()).filter(Boolean));
+          return Array.from(set).sort((a,b)=> a.localeCompare(b, 'pt-BR', { sensitivity:'base' }));
+        });
+
+        const listaFiltrada = computed(() => {
+          return equipamentos.value.filter(e => {
+            const catOk = !filtro.categoria || e.categoria === filtro.categoria;
+            const stOk  = !filtro.status || e.status === filtro.status;
+            return catOk && stOk;
+          });
+        });
+
+        const formValido = computed(() => !!form.nome && !!form.categoria && !!form.patrimonio && !!form.status);
+        const isEditando = computed(() => editandoId.value !== null);
+
+        // ----- Ações -----
+        function gerarId(){
+          return 'eq_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2,8);
+        }
+        function limparForm(){
+          form.nome = ''; form.categoria=''; form.patrimonio=''; form.status='';
+          showErrors.value = false;
+          editandoId.value = null;
+          announce.value = '';
+          nextTick(() => nomeInput.value && nomeInput.value.focus());
+        }
+        function onSubmit(){
+          showErrors.value = !formValido.value;
+          if(!formValido.value){ announce.value = 'Preencha todos os campos obrigatórios.'; return; }
+
+          if(isEditando.value){
+            const idx = equipamentos.value.findIndex(e => e.id === editandoId.value);
+            if(idx >= 0){
+              equipamentos.value[idx] = { ...equipamentos.value[idx], ...form };
+              announce.value = 'Alterações salvas com sucesso.';
+            }
+            editandoId.value = null;
+          } else {
+            equipamentos.value.unshift({ id: gerarId(), ...form });
+            announce.value = 'Equipamento adicionado com sucesso.';
+          }
+          salvarStorage();
+          limparForm();
+        }
+        function editar(item){
+          editandoId.value = item.id;
+          form.nome = item.nome;
+          form.categoria = item.categoria;
+          form.patrimonio = item.patrimonio;
+          form.status = item.status;
+          announce.value = 'Editando: ' + item.nome;
+          nextTick(() => nomeInput.value && nomeInput.value.focus());
+        }
+        function cancelarEdicao(){
+          limparForm();
+        }
+        function remover(item){
+          if(window.confirm(`Certeza que deseja remover "${item.nome}"?`)){
+            equipamentos.value = equipamentos.value.filter(e => e.id !== item.id);
+            salvarStorage();
+            announce.value = 'Equipamento removido.';
+            // Se estava editando este item, limpa o formulário
+            if(editandoId.value === item.id) limparForm();
+          }
+        }
+
+        onMounted(() => {
+          carregarStorage();
+          // Foco inicial no nome 
+          nextTick(() => nomeInput.value && nomeInput.value.focus());
+        });
+
+        return {
+          form, filtro, equipamentos,
+          total, totalDisponiveis, totalEmprestados,
+          categoriasUnicas, listaFiltrada,
+          formValido, isEditando, showErrors, announce,
+          onSubmit, editar, remover, cancelarEdicao,
+          nomeInput
+        };
+      }
+    });
+
+    app.mount('#app');
+  </script>
+</body>
+</html>
